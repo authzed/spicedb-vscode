@@ -14,6 +14,12 @@
     "expressions": {
       "patterns": [
         {
+          "include": "#escaped-identifiers"
+        },
+        {
+          "include": "#comments"
+        },
+        {
           "include": "#reserved-identifiers"
         },
         {
@@ -44,6 +50,10 @@
           "include": "#operators"
         }
       ]
+    },
+    "escaped-identifiers": {
+      "name": "variable.other.quoted.cel",
+      "match": "`[^`\\n]*`"
     },
     "reserved-identifiers": {
       "patterns": [
@@ -79,6 +89,9 @@
         }
       },
       "patterns": [
+        {
+          "include": "#comments"
+        },
         {
           "include": "#object-kv"
         }
