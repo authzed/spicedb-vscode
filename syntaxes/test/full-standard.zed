@@ -2,14 +2,23 @@
 use expiration
 use partial
 use import
+use typechecking
 
 import "imported.zed"
 
 definition group {
 	relation member: user with is_raining | user with expiration
 	relation member2: user:* with non_expired_grant
+	relation member3: user with non_expired_grant and expiration
+	relation _internal: user
 	...secret
 	permission supersecret = secretview // defined in the partial
+	permission _hidden = _internal
+}
+
+definition _private_type {
+	relation owner: user
+	permission _view = owner
 }
 
 definition document {
@@ -33,10 +42,17 @@ definition document {
 	permission view4 = group.any(member)
 	permission view5 = group.all(member)
 	permission view6 = group->member
+	permission view7 = group -> member
+	permission view8 = group.any (member)
+	permission view9: user | group = aaa
 }
 
 caveat non_expired_grant(name string, description string) {
   name.matches("-$test") || size(description) >= 100
+} // a comment after a caveat
+
+caveat _internal_caveat(flag bool) {
+  flag == true
 }
 
 partial view_secret {

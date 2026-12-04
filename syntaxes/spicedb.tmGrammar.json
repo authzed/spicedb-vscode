@@ -12,7 +12,8 @@
     { "include": "#definition" },
     { "include": "#caveat" },
     { "include": "#relation" },
-    { "include": "#permission" }
+    { "include": "#permission" },
+    { "include": "#partialReference" }
   ],
   "repository": {
     "comment": {
@@ -36,7 +37,7 @@
     },
     "definition": {
       "comment": "definition of a resource type in schema",
-      "begin": "(\\bdefinition\\b)\\s+(([a-z][\\w]{1,62}[a-z0-9]\\/)*[a-z][\\w]{1,62}[a-z0-9])\\s*(\\{)",
+      "begin": "(\\bdefinition\\b)\\s+(([a-z_][\\w]{1,62}[a-z0-9]\\/)*[a-z_][\\w]{1,62}[a-z0-9])\\s*(\\{)",
       "beginCaptures": {
         "1": {
           "name": "keyword.class.definition"
@@ -54,7 +55,7 @@
           "name": "punctuation.end.brace"
         }
       },
-      "patterns": [{ "include": "#relation" }, { "include": "#permission" }, { "include": "#comment" }]
+      "patterns": [{ "include": "#relation" }, { "include": "#permission" }, { "include": "#partialReference" }, { "include": "#comment" }]
     },
     "relation": {
       "comment": "definition of a relation",
@@ -72,12 +73,13 @@
       },
       "end": "(?<=;|\\n)",
       "patterns": [
+        { "include": "#with_expiration" },
+        { "include": "#with_caveat" },
+        { "include": "#and_expiration" },
         { "include": "#wildcardRelationType" },
         { "include": "#indirectRelationType" },
         { "include": "#directRelationType" },
         { "include": "#pipe" },
-        { "include": "#with_expiration" },
-        { "include": "#with_caveat" },
         { "include": "#comment" }
       ]
     },
@@ -88,7 +90,7 @@
     },
     "wildcardRelationType": {
       "comment": "wildcard relation type",
-      "match": "([a-zA-Z_]\\w*)(:)(\\*)",
+      "match": "((?:[a-zA-Z_]\\w*\\/)*[a-zA-Z_]\\w*)(:)(\\*)",
       "captures": {
         "1": {
           "name": "entity.name.class"
@@ -103,7 +105,7 @@
     },
     "directRelationType": {
       "comment": "direct relation type",
-      "match": "([a-zA-Z_]\\w*)",
+      "match": "((?:[a-zA-Z_]\\w*\\/)*[a-zA-Z_]\\w*)",
       "captures": {
         "1": {
           "name": "entity.name.class"
@@ -112,7 +114,7 @@
     },
     "indirectRelationType": {
       "comment": "indirect relation type",
-      "match": "([a-zA-Z_]\\w*)(#)([a-zA-Z_]\\w*)",
+      "match": "((?:[a-zA-Z_]\\w*\\/)*[a-zA-Z_]\\w*)(#)([a-zA-Z_]\\w*)",
       "captures": {
         "1": {
           "name": "entity.name.class"
@@ -127,28 +129,46 @@
     },
     "permission": {
       "comment": "definition of a permission",
-      "begin": "(\\bpermission\\b)\\s+([a-zA-Z_]\\w*)\\s*(=)\\s*",
+      "begin": "(\\bpermission\\b)\\s+([a-zA-Z_]\\w*)",
       "beginCaptures": {
         "1": {
           "name": "keyword.function.relation"
         },
         "2": {
           "name": "entity.name.function"
-        },
-        "3": {
-          "name": "punctuation.definition.equal"
         }
       },
-      "end": "(?<=;|\\n)",
+      "end": "(?<=;|\\n)|(?=\\})",
       "patterns": [
         { "include": "#comment" },
-        { "include": "#arrow_alternative" },
-        { "include": "#arrow_intersection" },
+        { "include": "#permissionType" },
+        { "include": "#permissionEqual" },
         { "include": "#arrow" },
         { "include": "#nil" },
         { "include": "#relationRef" },
         { "include": "#permissionOperator" }
       ]
+    },
+    "permissionType": {
+      "comment": "type annotation of a permission",
+      "begin": "(:)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.colon"
+        }
+      },
+      "end": "(?==|;|\\}|$)",
+      "patterns": [
+        { "include": "#indirectRelationType" },
+        { "include": "#directRelationType" },
+        { "include": "#pipe" },
+        { "include": "#comment" }
+      ]
+    },
+    "permissionEqual": {
+      "comment": "equal sign of a permission",
+      "match": "=",
+      "name": "punctuation.definition.equal"
     },
     "nil": {
       "comment": "nil reference",
@@ -161,7 +181,7 @@
     },
     "relationRef": {
       "comment": "relation reference",
-      "match": "([a-zA-Z_]\\w*)\\b(?!->|\\.(?:any|all)\\()",
+      "match": "([a-zA-Z_]\\w*)",
       "captures": {
         "1": {
           "name": "variable.other.member.spicedb"
@@ -178,54 +198,18 @@
       }
     },
     "arrow": {
-      "comment": "arrow",
-      "match": "\\s*([a-zA-Z_]\\w*)(->)([a-zA-Z_]\\w*)\\s*",
+      "comment": "arrow and functioned arrow operators",
+      "match": "\\s*(->|\\.(?:any|all)(?=\\s*\\())\\s*",
       "captures": {
         "1": {
-          "name": "variable.other.member.spicedb"
-        },
-        "2": {
           "name": "keyword.operator.arrow.spicedb"
-        },
-        "3": {
-          "name": "variable.other.member.spicedb"
-        }
-      }
-    },
-    "arrow_alternative": {
-      "comment": "arrow_alternative",
-      "match": "\\s*([a-zA-Z_]\\w*)(\\.any)\\(([a-zA-Z_]\\w*)\\)\\s*",
-      "captures": {
-        "1": {
-          "name": "variable.other.member.spicedb"
-        },
-        "2": {
-          "name": "keyword.operator.arrow.spicedb"
-        },
-        "3": {
-          "name": "variable.other.member.spicedb"
-        }
-      }
-    },
-    "arrow_intersection": {
-      "comment": "arrow_alternative",
-      "match": "\\s*([a-zA-Z_]\\w*)(\\.all)\\(([a-zA-Z_]\\w*)\\)\\s*",
-      "captures": {
-        "1": {
-          "name": "variable.other.member.spicedb"
-        },
-        "2": {
-          "name": "keyword.operator.arrow.spicedb"
-        },
-        "3": {
-          "name": "variable.other.member.spicedb"
         }
       }
     },
     "caveat": {
       "comment": "caveat in schema",
       "name": "meta.embedded.block.cel",
-      "begin": "(\\bcaveat\\b)\\s+(([a-z][\\w]{1,62}[a-z0-9]\\/)*[a-z][\\w]{1,62}[a-z0-9])\\s*\\(([^\\)]*)\\)\\s*(\\{)",
+      "begin": "(\\bcaveat\\b)\\s+(([a-z_][\\w]{1,62}[a-z0-9]\\/)*[a-z_][\\w]{1,62}[a-z0-9])\\s*\\(([^\\)]*)\\)\\s*(\\{)",
       "beginCaptures": {
         "1": {
           "name": "keyword.function.definition"
@@ -240,13 +224,13 @@
           "name": "punctuation.definition.brace"
         }
       },
-      "end": "(?<=\\})$",
+      "end": "\\}",
       "endCaptures": {
         "0": {
           "name": "punctuation.end.brace"
         }
       },
-      "patterns": [{ "include": "source.cel" }]
+      "patterns": [{ "include": "#comment" }, { "include": "source.cel" }]
     },
     "caveatTypeName": {
       "comment": "caveat type name",
@@ -276,7 +260,7 @@
     },
     "use": {
       "comment": "use",
-      "match": "\\s*(use)\\s*([a-zA-Z_]\\w*)\\s*",
+      "match": "\\b(use)\\s+([a-zA-Z_]\\w*)",
       "captures": {
         "1": {
           "name": "keyword.class.definition"
@@ -288,7 +272,19 @@
     },
     "import": {
       "comment": "import",
-      "match": "\\s*(import)\\s*([\"a-zA-Z_]\\w*)\\s*",
+      "match": "\\b(import)\\s*(\"[^\"]*\"|'[^']*')",
+      "captures": {
+        "1": {
+          "name": "keyword.class.definition"
+        },
+        "2": {
+          "name": "string.quoted.spicedb"
+        }
+      }
+    },
+    "partial": {
+      "comment": "partial",
+      "match": "\\b(partial)\\s+((?:[a-zA-Z_]\\w*\\/)*[a-zA-Z_]\\w*)",
       "captures": {
         "1": {
           "name": "keyword.class.definition"
@@ -298,12 +294,12 @@
         }
       }
     },
-    "partial": {
-      "comment": "partial",
-      "match": "\\s*(partial)\\s*([\"a-zA-Z_]\\w*)\\s*",
+    "partialReference": {
+      "comment": "reference to a partial",
+      "match": "(\\.\\.\\.)\\s*([a-zA-Z_]\\w*)",
       "captures": {
         "1": {
-          "name": "keyword.class.definition"
+          "name": "keyword.operator.spread.spicedb"
         },
         "2": {
           "name": "entity.name.function"
@@ -312,7 +308,7 @@
     },
     "with_caveat": {
       "comment": "with_caveat",
-      "match": "\\s*(with)\\s*(([a-z][\\w]{1,62}[a-z0-9]\\/)*[a-z][\\w]{1,62}[a-z0-9])\\s*",
+      "match": "\\b(with)\\s+(([a-z_][\\w]{1,62}[a-z0-9]\\/)*[a-z_][\\w]{1,62}[a-z0-9])",
       "captures": {
         "1": {
           "name": "keyword.class.definition"
@@ -324,7 +320,19 @@
     },
     "with_expiration": {
       "comment": "with_expiration",
-      "match": "\\s*(with)\\s*(expiration)\\s*",
+      "match": "\\b(with)\\s+(expiration)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.class.definition"
+        },
+        "2": {
+          "name": "support.type.expiration.spicedb"
+        }
+      }
+    },
+    "and_expiration": {
+      "comment": "and_expiration",
+      "match": "\\b(and)\\s+(expiration)\\b",
       "captures": {
         "1": {
           "name": "keyword.class.definition"
